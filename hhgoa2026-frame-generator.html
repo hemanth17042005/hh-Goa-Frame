@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HH Goa 2026 — Builder Pass Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/face-api.js/0.22.2/face-api.min.js" defer></script>
+<style>
+  :root{
+    --ink:#0A121C;
+    --panel:#0F1E2E;
+    --card-navy:#0E2233;
+    --sand:#F6ECDD;
+    --sand-dim:#CFC3AC;
+    --coral:#FF6B4A;
+    --mango:#FFB648;
+    --pink:#FF3E7F;
+    --teal:#22C9B8;
+    --line: rgba(246,236,221,0.14);
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--ink);color:var(--sand);font-family:var(--font-body);}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(255,107,74,0.14), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgba(34,201,184,0.10), transparent 60%),
+      var(--ink);
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px;}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--line);}
+  .brand-eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin:0 0 6px;}
+  h1{font-family:var(--font-display);font-weight:700;font-size:clamp(26px,4vw,38px);margin:0;letter-spacing:-0.01em;
+     background:linear-gradient(90deg,var(--sand) 30%, var(--mango) 70%, var(--coral));
+     -webkit-background-clip:text;background-clip:text;color:transparent;}
+  .tagline{font-size:14px;color:var(--sand-dim);margin-top:6px;max-width:46ch;}
+  .hashtag-chip{font-family:var(--font-mono);font-size:12px;background:linear-gradient(90deg,var(--coral),var(--pink));
+     padding:8px 14px;border-radius:999px;color:#150A08;font-weight:700;white-space:nowrap;}
+
+  .layout{display:grid;grid-template-columns:380px 1fr;gap:26px;align-items:start;}
+  @media (max-width:900px){.layout{grid-template-columns:1fr;}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;}
+  .panel h2{font-family:var(--font-display);font-size:14px;letter-spacing:.04em;text-transform:uppercase;margin:0 0 12px;color:var(--sand);display:flex;align-items:center;gap:8px;}
+  .panel h2 .step-dot{width:20px;height:20px;border-radius:50%;background:var(--teal);color:var(--ink);font-family:var(--font-mono);font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none;}
+
+  .dropzone{border:1.5px dashed rgba(246,236,221,0.35);border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:.15s;font-size:13px;color:var(--sand-dim);}
+  .dropzone:hover{border-color:var(--teal);color:var(--sand);}
+  .dropzone.disabled{opacity:.4;pointer-events:none;}
+  .hint{font-size:11px;color:var(--sand-dim);margin-top:8px;line-height:1.5;}
+
+  .photo-row{display:flex;align-items:center;gap:10px;background:rgba(246,236,221,0.04);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;}
+  .photo-row img{width:44px;height:44px;object-fit:cover;border-radius:8px;flex:none;}
+  .photo-row .meta{flex:1;min-width:0;}
+  .photo-row .meta .status{font-size:11px;color:var(--teal);font-family:var(--font-mono);}
+  .photo-row .zoom{width:100%;accent-color:var(--coral);}
+  .photo-row button.remove{background:none;border:none;color:var(--sand-dim);cursor:pointer;font-size:16px;line-height:1;padding:4px;flex:none;}
+  .photo-row button.remove:hover{color:var(--pink);}
+
+  label.field-label{display:block;font-size:12px;color:var(--sand-dim);margin:12px 0 6px;}
+  input[type=text]{width:100%;background:rgba(246,236,221,0.06);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--sand);font-family:var(--font-body);font-size:14px;}
+  input[type=text]:focus{outline:none;border-color:var(--teal);}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .chip{font-family:var(--font-mono);font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--sand-dim);cursor:pointer;transition:.15s;}
+  .chip:hover{border-color:var(--teal);color:var(--sand);}
+  .chip.active{background:var(--teal);border-color:var(--teal);color:var(--ink);font-weight:700;}
+  .chip:disabled{opacity:.3;cursor:not-allowed;}
+
+  .mission-row{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .mission-row code{flex:1;font-family:var(--font-mono);font-size:12px;color:var(--mango);background:rgba(255,182,72,0.08);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,182,72,0.2);}
+  .icon-btn{background:rgba(246,236,221,0.06);border:1px solid var(--line);color:var(--sand);border-radius:8px;padding:8px 10px;cursor:pointer;font-size:13px;flex:none;}
+  .icon-btn:hover{border-color:var(--teal);}
+
+  .btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+  .btn{font-family:var(--font-display);font-weight:700;font-size:13px;letter-spacing:.02em;padding:12px 16px;border-radius:10px;border:none;cursor:pointer;flex:1;text-align:center;}
+  .btn.primary{background:linear-gradient(90deg,var(--coral),var(--pink));color:#160A08;}
+  .btn.secondary{background:transparent;border:1px solid var(--line);color:var(--sand);}
+  .btn:hover{filter:brightness(1.08);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+
+  .caption-box{background:rgba(246,236,221,0.04);border:1px solid var(--line);border-radius:10px;padding:10px;font-family:var(--font-mono);font-size:11.5px;color:var(--sand-dim);white-space:pre-wrap;line-height:1.6;max-height:180px;overflow:auto;}
+
+  .stage{position:sticky;top:20px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .canvas-shell{background:#000;border-radius:18px;overflow:hidden;box-shadow:0 30px 70px rgba(0,0,0,0.55);max-width:480px;width:100%;}
+  canvas{width:100%;display:block;cursor:grab;touch-action:none;}
+  canvas:active{cursor:grabbing;}
+  .stage .drag-hint{font-size:11px;color:var(--sand-dim);font-family:var(--font-mono);text-align:center;}
+  .stage .drag-hint b{color:var(--teal);}
+
+  footer.credit{margin-top:30px;text-align:center;font-size:11px;color:var(--sand-dim);font-family:var(--font-mono);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <p class="brand-eyebrow">/// builder pass generator</p>
+      <h1>HH Goa 2026</h1>
+      <p class="tagline">Frame yourself or your whole squad, get a generated builder class, and post it in seconds.</p>
+    </div>
+    <div class="hashtag-chip">#FrameInGoa</div>
+  </header>
+
+  <div class="layout">
+    <div class="controls">
+
+      <div class="panel">
+        <h2><span class="step-dot">1</span>Upload photo(s)</h2>
+        <input type="file" id="fileInput" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;">
+        <label class="dropzone" id="dropzone" for="fileInput">Tap to upload — you, or add your teammates too (up to 4 faces)</label>
+        <div id="photoList"></div>
+        <p class="hint" id="faceStatus">Loading face detection…</p>
+      </div>
+
+      <div class="panel">
+        <h2><span class="step-dot">2</span>Personalize</h2>
+        <label class="field-label">Name</label>
+        <input type="text" id="nameInput" placeholder="e.g. Priya" maxlength="24">
+        <label class="field-label">Stack (pick up to 3)</label>
+        <div class="chips" id="stackChips"></div>
+        <label class="field-label">Generated builder class</label>
+        <div class="mission-row">
+          <code id="missionPreview">mission = "…"</code>
+          <button class="icon-btn" id="rerollBtn" title="Regenerate mission line">↻</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2><span class="step-dot">3</span>Share</h2>
+        <div class="btn-row">
+          <button class="btn primary" id="downloadBtn">⬇ Download</button>
+          <button class="btn secondary" id="shareBtn">𝕏 Share</button>
+        </div>
+        <label class="field-label">Caption + how-to (auto-written, tap to copy)</label>
+        <div class="caption-box" id="captionBox"></div>
+      </div>
+
+    </div>
+
+    <div class="stage">
+      <div class="canvas-shell">
+        <canvas id="canvas" width="1080" height="1350"></canvas>
+      </div>
+      <p class="drag-hint">Auto-cropped to faces. Didn't land right? <b>Drag a photo</b> inside its slot to reposition.</p>
+    </div>
+  </div>
+
+  <footer class="credit">Client-side demo — final share render + leaderboard rank happen server-side at the live event.</footer>
+</div>
+
+<script>
+(function(){
+  const STACKS = ['React','Node','Python','Go','Rust','TypeScript','ML/AI','DevOps','Design','Mobile','Web3','Data'];
+  const MISSIONS = [
+    'ship fast, break waves',
+    'coffee.reduce(commits)',
+    'sunset debugging session',
+    'merge conflicts & mocktails',
+    'zero bugs, one tan line',
+    'compiling by the coastline',
+    'localhost:goa',
+    'deploy on Friday, regret nothing',
+    'git commit -m "vibes"',
+    'async by day, beach by dusk'
+  ];
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const state = {
+    photos: [],         // {img, box:{x,y,w,h}|null, zoom, offX, offY, name}
+    name: '',
+    stack: [],
+    missionSeed: 0,
+    faceApiReady: false
+  };
+
+  // ---------- Face API bootstrap ----------
+  const faceStatusEl = document.getElementById('faceStatus');
+  async function initFaceApi(){
+    try{
+      if(typeof faceapi === 'undefined') throw new Error('face-api script did not load');
+      const MODEL_URL = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+      await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+      state.faceApiReady = true;
+      faceStatusEl.textContent = 'Auto face-crop ready. Add a photo to try it.';
+    }catch(e){
+      state.faceApiReady = false;
+      faceStatusEl.textContent = 'Auto face-crop unavailable right now — drag to position manually instead.';
+      console.warn('face-api init failed, falling back to manual crop:', e);
+    }
+  }
+  // Never let face-api block the upload UI — it loads in the background, after everything else.
+  if(document.readyState === 'complete') initFaceApi();
+  else window.addEventListener('load', initFaceApi);
+
+  // ---------- Stack chips ----------
+  const chipsEl = document.getElementById('stackChips');
+  STACKS.forEach(s=>{
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = s;
+    b.type = 'button';
+    b.addEventListener('click', ()=>{
+      const i = state.stack.indexOf(s);
+      if(i>-1){ state.stack.splice(i,1); }
+      else{
+        if(state.stack.length>=3) state.stack.shift();
+        state.stack.push(s);
+      }
+      renderChips();
+      redraw();
+      renderCaption();
+    });
+    chipsEl.appendChild(b);
+  });
+  function renderChips(){
+    [...chipsEl.children].forEach(b=>{
+      b.classList.toggle('active', state.stack.includes(b.textContent));
+    });
+  }
+
+  document.getElementById('nameInput').addEventListener('input', e=>{
+    state.name = e.target.value;
+    redraw(); renderCaption();
+  });
+
+  document.getElementById('rerollBtn').addEventListener('click', ()=>{
+    state.missionSeed = (state.missionSeed+1) % MISSIONS.length;
+    redraw();
+  });
+
+  // ---------- Photo upload ----------
+  const fileInput = document.getElementById('fileInput');
+  const dropzone = document.getElementById('dropzone');
+  fileInput.addEventListener('change', e=>{
+    if(e.target.files && e.target.files.length) handleFiles(e.target.files);
+  });
+
+  function readAsDataURL(file){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onload = ()=> resolve(reader.result);
+      reader.onerror = ()=> reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function loadImage(src){
+    return new Promise((resolve, reject)=>{
+      const img = new Image();
+      img.onload = ()=> resolve(img);
+      img.onerror = (e)=> reject(e);
+      img.src = src;
+    });
+  }
+
+  async function handleFiles(fileList){
+    const files = [...fileList].filter(f=> f.type.startsWith('image/')).slice(0, 4 - state.photos.length);
+    if(!files.length){
+      faceStatusEl.textContent = 'That didn\u2019t look like an image file — try again.';
+      return;
+    }
+    for(const f of files){
+      try{
+        const dataUrl = await readAsDataURL(f);
+        const img = await loadImage(dataUrl);
+        const photo = { img, box:null, zoom:1, offX:0, offY:0 };
+        state.photos.push(photo);
+        renderPhotoList();
+        redraw();
+        if(state.faceApiReady && typeof faceapi !== 'undefined'){
+          try{
+            const det = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions());
+            if(det){
+              photo.box = { x: det.box.x, y: det.box.y, w: det.box.width, h: det.box.height };
+            }
+          }catch(err){ /* keep center-crop fallback */ }
+          renderPhotoList();
+          redraw();
+        }
+      }catch(err){
+        console.error('Photo load failed', err);
+        faceStatusEl.textContent = 'That photo failed to load — try a different file.';
+      }
+    }
+    if(state.photos.length>=4) dropzone.classList.add('disabled');
+    fileInput.value = '';
+  }
+
+  function renderPhotoList(){
+    const wrap = document.getElementById('photoList');
+    wrap.innerHTML = '';
+    state.photos.forEach((p, idx)=>{
+      const row = document.createElement('div');
+      row.className = 'photo-row';
+      const status = p.box ? 'face detected' : (state.faceApiReady ? 'centered crop' : 'manual crop');
+      row.innerHTML = `
+        <img src="${p.img.src}">
+        <div class="meta">
+          <div class="status">${status}</div>
+          <input type="range" class="zoom" min="1" max="2.4" step="0.05" value="${p.zoom}">
+        </div>
+        <button class="remove" title="Remove">✕</button>
+      `;
+      row.querySelector('.zoom').addEventListener('input', e=>{
+        p.zoom = parseFloat(e.target.value);
+        redraw();
+      });
+      row.querySelector('.remove').addEventListener('click', ()=>{
+        state.photos.splice(idx,1);
+        dropzone.classList.remove('disabled');
+        renderPhotoList();
+        redraw();
+      });
+      wrap.appendChild(row);
+    });
+  }
+
+  // ---------- Layout slots ----------
+  function getSlots(n){
+    const pad=60, top=180, areaW=W-pad*2, areaH=770, gap=20;
+    if(n<=1) return [{x:pad,y:top,w:areaW,h:areaH}];
+    if(n===2) return [
+      {x:pad,y:top,w:(areaW-gap)/2,h:areaH},
+      {x:pad+(areaW-gap)/2+gap,y:top,w:(areaW-gap)/2,h:areaH}
+    ];
+    if(n===3) return [
+      {x:pad,y:top,w:areaW,h:(areaH-gap)*0.62},
+      {x:pad,y:top+(areaH-gap)*0.62+gap,w:(areaW-gap)/2,h:(areaH-gap)*0.38},
+      {x:pad+(areaW-gap)/2+gap,y:top+(areaH-gap)*0.62+gap,w:(areaW-gap)/2,h:(areaH-gap)*0.38}
+    ];
+    return [
+      {x:pad,y:top,w:(areaW-gap)/2,h:(areaH-gap)/2},
+      {x:pad+(areaW-gap)/2+gap,y:top,w:(areaW-gap)/2,h:(areaH-gap)/2},
+      {x:pad,y:top+(areaH-gap)/2+gap,w:(areaW-gap)/2,h:(areaH-gap)/2},
+      {x:pad+(areaW-gap)/2+gap,y:top+(areaH-gap)/2+gap,w:(areaW-gap)/2,h:(areaH-gap)/2}
+    ];
+  }
+
+  function roundRectPath(c, x,y,w,h,r){
+    c.beginPath();
+    c.moveTo(x+r,y);
+    c.arcTo(x+w,y,x+w,y+h,r);
+    c.arcTo(x+w,y+h,x,y+h,r);
+    c.arcTo(x,y+h,x,y,r);
+    c.arcTo(x,y,x+w,y,r);
+    c.closePath();
+  }
+
+  // ---------- Drag to reposition ----------
+  let dragging = null; // {idx, startX, startY, startOffX, startOffY}
+  function canvasPoint(evt){
+    const rect = canvas.getBoundingClientRect();
+    const cx = (evt.clientX - rect.left) * (W/rect.width);
+    const cy = (evt.clientY - rect.top) * (H/rect.height);
+    return {cx, cy};
+  }
+  function slotIndexAt(cx, cy){
+    const slots = getSlots(state.photos.length);
+    for(let i=0;i<slots.length;i++){
+      const s = slots[i];
+      if(cx>=s.x && cx<=s.x+s.w && cy>=s.y && cy<=s.y+s.h) return i;
+    }
+    return -1;
+  }
+  canvas.addEventListener('pointerdown', e=>{
+    const {cx,cy} = canvasPoint(e);
+    const idx = slotIndexAt(cx,cy);
+    if(idx===-1 || !state.photos[idx]) return;
+    dragging = { idx, startCX:cx, startCY:cy, startOffX: state.photos[idx].offX, startOffY: state.photos[idx].offY };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e=>{
+    if(!dragging) return;
+    const {cx,cy} = canvasPoint(e);
+    const p = state.photos[dragging.idx];
+    p.offX = dragging.startOffX + (dragging.startCX - cx);
+    p.offY = dragging.startOffY + (dragging.startCY - cy);
+    redraw();
+  });
+  function endDrag(){ dragging = null; }
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  // ---------- Draw ----------
+  function drawPhotoInSlot(p, slot){
+    const {img, box, zoom} = p;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    const scale = Math.max(slot.w/iw, slot.h/ih) * zoom;
+    const drawW = iw*scale, drawH = ih*scale;
+
+    const centerX = box ? (box.x + box.w/2) : iw/2;
+    const centerY = box ? (box.y + box.h*0.42) : ih/2; // bias up slightly (forehead/eyes) not chin
+    let sx = centerX*scale - slot.w/2 + p.offX;
+    let sy = centerY*scale - slot.h/2 + p.offY;
+    sx = Math.max(0, Math.min(drawW - slot.w, sx));
+    sy = Math.max(0, Math.min(drawH - slot.h, sy));
+
+    ctx.save();
+    roundRectPath(ctx, slot.x, slot.y, slot.w, slot.h, 14);
+    ctx.clip();
+    ctx.drawImage(img, slot.x - sx, slot.y - sy, drawW, drawH);
+    ctx.restore();
+  }
+
+  function drawEmptySlot(slot, label){
+    ctx.save();
+    roundRectPath(ctx, slot.x, slot.y, slot.w, slot.h, 14);
+    ctx.fillStyle = 'rgba(246,236,221,0.05)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(246,236,221,0.25)';
+    ctx.setLineDash([6,6]);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(246,236,221,0.4)';
+    ctx.font = '600 20px Inter';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, slot.x+slot.w/2, slot.y+slot.h/2);
+    ctx.restore();
+  }
+
+  function drawSun(cx,cy,r){
+    ctx.save();
+    const g = ctx.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
+    g.addColorStop(0,'#FFB648'); g.addColorStop(1,'#FF3E7F');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWaves(x,y,w){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(34,201,184,0.55)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    for(let i=0;i<3;i++){
+      ctx.beginPath();
+      const yy = y + i*14;
+      ctx.moveTo(x, yy);
+      for(let px=0; px<=w; px+=20){
+        ctx.quadraticCurveTo(x+px+10, yy + (px/20 % 2===0? -6:6), x+px+20, yy);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPalm(x,y,scale){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(scale,scale);
+    ctx.strokeStyle = 'rgba(246,236,221,0.5)';
+    ctx.lineWidth = 6;
+    ctx.lineCap='round';
+    ctx.beginPath();
+    ctx.moveTo(0,60); ctx.quadraticCurveTo(-10,10,0,0);
+    ctx.stroke();
+    const leaves = [[-40,-30],[-20,-50],[10,-55],[35,-40],[38,-15]];
+    leaves.forEach(([lx,ly])=>{
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.quadraticCurveTo(lx*0.6, ly*0.6, lx, ly);
+      ctx.lineWidth=5;
+      ctx.strokeStyle='rgba(34,201,184,0.45)';
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function niceClassName(){
+    const n = (state.name||'Builder').trim().replace(/[^a-zA-Z0-9]/g,'');
+    if(!n) return 'Builder';
+    return n[0].toUpperCase()+n.slice(1);
+  }
+
+  function redraw(){
+    // background
+    const bg = ctx.createLinearGradient(0,0,W,H);
+    bg.addColorStop(0,'#0A121C');
+    bg.addColorStop(0.55,'#0E2233');
+    bg.addColorStop(1,'#1A2A1F');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,W,H);
+    drawSun(W-110, 90, 46);
+    drawPalm(70, 130, 1.1);
+
+    // top wordmark
+    ctx.fillStyle = 'rgba(34,201,184,1)';
+    ctx.font = '700 15px "JetBrains Mono"';
+    ctx.textAlign='left';
+    ctx.fillText('BUILDER PASS · #FRAMEINGOA', 60, 60);
+    ctx.fillStyle = '#F6ECDD';
+    ctx.font = '700 54px "Space Grotesk"';
+    ctx.fillText('HH GOA 2026', 58, 118);
+
+    // photo mosaic
+    const slots = getSlots(Math.max(state.photos.length,1));
+    if(state.photos.length===0){
+      drawEmptySlot(slots[0], 'Upload a photo');
+    } else {
+      slots.forEach((slot,i)=>{
+        if(state.photos[i]) drawPhotoInSlot(state.photos[i], slot);
+        else drawEmptySlot(slot, '+');
+      });
+    }
+    // frame around mosaic
+    ctx.save();
+    roundRectPath(ctx, 60,180, W-120, 770, 18);
+    ctx.strokeStyle = 'rgba(246,236,221,0.65)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+
+    // perforation
+    const py = 976;
+    ctx.save();
+    ctx.setLineDash([2,10]);
+    ctx.strokeStyle = 'rgba(246,236,221,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(60,py); ctx.lineTo(W-60,py); ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.fillStyle = '#0A121C';
+    ctx.beginPath(); ctx.arc(60,py,14,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(W-60,py,14,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    // stub
+    ctx.save();
+    roundRectPath(ctx, 60, py+16, W-120, H-(py+16)-50, 16);
+    ctx.fillStyle = 'rgba(246,236,221,0.05)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(246,236,221,0.18)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    const stubX = 88, stubTop = py + 50;
+    ctx.textAlign='left';
+    ctx.fillStyle = 'rgba(246,236,221,0.5)';
+    ctx.font = '600 13px "JetBrains Mono"';
+    ctx.fillText('BUILDER', stubX, stubTop);
+    ctx.fillStyle = '#F6ECDD';
+    ctx.font = '700 44px "Space Grotesk"';
+    ctx.fillText(state.name.trim() || 'Your Name', stubX, stubTop+48);
+
+    // stack chips text
+    ctx.font = '600 15px "JetBrains Mono"';
+    ctx.fillStyle = '#FFB648';
+    const stackLine = state.stack.length ? state.stack.join('  ·  ') : 'PICK YOUR STACK';
+    ctx.fillText(stackLine, stubX, stubTop+82);
+
+    // code block
+    const codeX = stubX, codeY = stubTop+112;
+    const cls = niceClassName();
+    const ifaces = state.stack.length ? state.stack.map(s=>s.replace(/[^a-zA-Z0-9]/g,'')).join(', ') : 'FullStackDev';
+    const mission = MISSIONS[state.missionSeed];
+    document.getElementById('missionPreview').textContent = `mission = "${mission}"`;
+    const lines = [
+      `class ${cls} extends Builder`,
+      `  implements ${ifaces} {`,
+      ``,
+      `  location = "Goa, 2026";`,
+      `  mission  = "${mission}";`,
+      ``,
+      `  build() {`,
+      `    return "🌴 #FrameInGoa";`,
+      `  }`,
+      `}`
+    ];
+    ctx.font = '400 15px "JetBrains Mono"';
+    lines.forEach((ln,i)=>{
+      ctx.fillStyle = i===0 || i===1 || i===6 || i===8 ? '#22C9B8' : 'rgba(246,236,221,0.85)';
+      ctx.fillText(ln, codeX, codeY + i*22);
+    });
+
+    // rank stamp
+    const stampX = W-160, stampY = stubTop+40;
+    ctx.save();
+    ctx.translate(stampX, stampY);
+    ctx.rotate(-0.12);
+    ctx.strokeStyle = 'rgba(255,62,127,0.7)';
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, -70,-34,140,68,10);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,62,127,0.9)';
+    ctx.font = '700 13px "JetBrains Mono"';
+    ctx.textAlign='center';
+    ctx.fillText('RANK —', 0, -4);
+    ctx.font = '600 9px "JetBrains Mono"';
+    ctx.fillStyle = 'rgba(255,62,127,0.7)';
+    ctx.fillText('LIVE AT EVENT', 0, 14);
+    ctx.restore();
+
+    drawWaves(60, H-30, W-120);
+  }
+
+  document.getElementById('rerollBtn').addEventListener('click', redraw);
+
+  // ---------- Caption ----------
+  function renderCaption(){
+    const stackLine = state.stack.length ? state.stack.join(' · ') : '—';
+    const cap = `Just built my HH Goa 2026 Builder Pass 🌴⚡\n\nStack: ${stackLine}\n\nHow I made it:\n1. Upload your photo (solo or squad)\n2. Add your name + stack\n3. Download & post with #FrameInGoa\n\nMake yours → [generator link]\n#FrameInGoa`;
+    document.getElementById('captionBox').textContent = cap;
+  }
+  document.getElementById('captionBox').addEventListener('click', ()=>{
+    navigator.clipboard?.writeText(document.getElementById('captionBox').textContent);
+    const el = document.getElementById('captionBox');
+    const old = el.style.borderColor;
+    el.style.borderColor = '#22C9B8';
+    setTimeout(()=> el.style.borderColor = old, 500);
+  });
+
+  // ---------- Download / Share ----------
+  document.getElementById('downloadBtn').addEventListener('click', ()=>{
+    const link = document.createElement('a');
+    link.download = `hhgoa2026-${(state.name||'builder').toLowerCase().replace(/\s+/g,'-')}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+
+  document.getElementById('shareBtn').addEventListener('click', ()=>{
+    canvas.toBlob(async blob=>{
+      const file = new File([blob], 'hhgoa2026-frame.png', {type:'image/png'});
+      const caption = document.getElementById('captionBox').textContent;
+      if(navigator.canShare && navigator.canShare({files:[file]})){
+        try{
+          await navigator.share({files:[file], title:'HH Goa 2026 Builder Pass', text: caption});
+          return;
+        }catch(e){ /* fall through to fallback */ }
+      }
+      // Fallback: download image, then open X compose with caption pre-filled
+      const link = document.createElement('a');
+      link.download = 'hhgoa2026-frame.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      const tweetUrl = 'https://x.com/intent/tweet?text=' + encodeURIComponent(caption + '\n\n(attach the image just downloaded)');
+      window.open(tweetUrl, '_blank');
+    }, 'image/png');
+  });
+
+  // init
+  renderChips();
+  renderCaption();
+  redraw();
+  document.fonts?.ready?.then(redraw);
+})();
+</script>
+</body>
+</html>
